@@ -35,6 +35,7 @@ public final class PhoneManager implements Listener {
     private final NamespacedKey phoneKey;
     private final Map<UUID, GameState> games = new HashMap<>();
     private final Map<UUID, Integer> highScores = new HashMap<>();
+    private final Map<UUID, String> calculatorDisplays = new HashMap<>();
     private static final String MENU_TITLE = "§8§lTulixPhone";
     private final List<String> news = new ArrayList<>();
 
@@ -177,9 +178,67 @@ public final class PhoneManager implements Listener {
     }
 
     private void showCalculator(Player player) {
-        openInfo(player, "§8§lTulix Rechner", button(Material.COMPARATOR, "§e§lTaschenrechner",
-                "§7Beispiel: 12 * 4 = 48", "§7Operatoren: +, -, * und /",
-                "§8Eine Tasten-App folgt später."));
+        calculatorDisplays.put(player.getUniqueId(), "0");
+        renderCalculator(player);
+    }
+
+    private void renderCalculator(Player player) {
+        CalculatorHolder holder = new CalculatorHolder();
+        Inventory view = Bukkit.createInventory(holder, 45, "§8§lTulix Rechner");
+        holder.inventory = view;
+        String display = calculatorDisplays.getOrDefault(player.getUniqueId(), "0");
+        view.setItem(4, button(Material.CLOCK, "§e§l" + display, "§7Deine Rechnung"));
+        String[][] keys = {
+                {"7","8","9","/"},
+                {"4","5","6","*"},
+                {"1","2","3","-"},
+                {"C","0","=","+"}
+        };
+        int[] slots = {11,12,13,14,20,21,22,23,29,30,31,32,38,39,40,41};
+        for (int i = 0; i < slots.length; i++) {
+            String key = keys[i / 4][i % 4];
+            Material material = key.equals("C") ? Material.RED_STAINED_GLASS_PANE
+                    : key.equals("=") ? Material.EMERALD : (i % 4 == 3 ? Material.AMETHYST_SHARD : Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+            view.setItem(slots[i], button(material, "§f§l" + key));
+        }
+        view.setItem(44, button(Material.ARROW, "§eZurück"));
+        player.openInventory(view);
+    }
+
+    private void calculatorPress(Player player, int slot) {
+        String[] keys = {"7","8","9","/","4","5","6","*","1","2","3","-","C","0","=","+"};
+        int[] slots = {11,12,13,14,20,21,22,23,29,30,31,32,38,39,40,41};
+        int index = -1;
+        for (int i = 0; i < slots.length; i++) if (slots[i] == slot) index = i;
+        if (index < 0) return;
+        String current = calculatorDisplays.getOrDefault(player.getUniqueId(), "0");
+        String key = keys[index];
+        if (key.equals("C")) current = "0";
+        else if (key.equals("=")) current = calculate(current);
+        else if ("+-*/".contains(key)) {
+            if (current.matches(".*[+\\-*/]$")) current = current.substring(0, current.length() - 1);
+            current += key;
+        } else current = current.equals("0") ? key : current + key;
+        calculatorDisplays.put(player.getUniqueId(), current);
+        renderCalculator(player);
+    }
+
+    private String calculate(String expression) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("^(-?\\d+(?:\\.\\d+)?)([+*/-])(-?\\d+(?:\\.\\d+)?)$")
+                .matcher(expression);
+        if (!m.matches()) return "Ungültig";
+        double a = Double.parseDouble(m.group(1));
+        double b = Double.parseDouble(m.group(3));
+        double result = switch (m.group(2)) {
+            case "+" -> a + b;
+            case "-" -> a - b;
+            case "*" -> a * b;
+            case "/" -> b == 0 ? Double.NaN : a / b;
+            default -> Double.NaN;
+        };
+        if (!Double.isFinite(result)) return "Fehler";
+        return String.format(java.util.Locale.US, "%.6f", result).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
     private void showContacts(Player player) {
@@ -282,6 +341,13 @@ public final class PhoneManager implements Listener {
     @EventHandler
     public void onMenuClick(InventoryClickEvent event) {
         Inventory top = event.getView().getTopInventory();
+        if (top.getHolder() instanceof CalculatorHolder) {
+            event.setCancelled(true);
+            if (!(event.getWhoClicked() instanceof Player player) || event.getClickedInventory() != top) return;
+            if (event.getSlot() == 44) open(player);
+            else calculatorPress(player, event.getSlot());
+            return;
+        }
         if (top.getHolder() instanceof GameHolder) {
             event.setCancelled(true);
             if (!(event.getWhoClicked() instanceof Player player)) return;
@@ -337,7 +403,7 @@ public final class PhoneManager implements Listener {
     @EventHandler
     public void onMenuDrag(InventoryDragEvent event) {
         InventoryHolder holder = event.getInventory().getHolder();
-        if (holder instanceof PhoneHolder || holder instanceof GalleryHolder || holder instanceof GameHolder) {
+        if (holder instanceof PhoneHolder || holder instanceof GalleryHolder || holder instanceof GameHolder || holder instanceof CalculatorHolder) {
             event.setCancelled(true);
         }
     }
@@ -355,6 +421,11 @@ public final class PhoneManager implements Listener {
     }
 
     private static final class GalleryHolder implements InventoryHolder {
+        private Inventory inventory;
+        @Override public Inventory getInventory() { return inventory; }
+    }
+
+    private static final class CalculatorHolder implements InventoryHolder {
         private Inventory inventory;
         @Override public Inventory getInventory() { return inventory; }
     }
