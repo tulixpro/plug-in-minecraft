@@ -1,10 +1,13 @@
 name: TulixCore
-version: 1.1.0
+version: 1.2.0
 main: de.tulixpro.tulixcore.TulixCore
 api-version: '26.4'
 author: TulixPro
 description: Economy and administration core for Paper servers.
 commands:
+  phone:
+    description: Gibt dir dein animiertes TulixPhone.
+    usage: /phone
   money:
     description: Zeigt dein Guthaben oder das eines Spielers.
     usage: /money [Spieler]
