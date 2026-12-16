@@ -4,10 +4,10 @@ Minecraft Java Paper plugin: economy and server administration foundation.
 
 ## Build
 
-- Minecraft/Paper target: **26.3** (stable Paper release line at project start)
+- Minecraft/Paper target: **26.4**
 - Java toolchain: **25**
 - Build with: `./gradlew build` (after adding the Gradle wrapper) or `gradle build`
-- Output: `build/libs/TulixCore-1.0.0.jar`
+- Output: `build/libs/TulixCore-1.1.0.jar`
 
 ## Commands
 
@@ -29,6 +29,10 @@ New accounts start with 100 Coins. Balances are stored in `plugins/TulixCore/eco
 - `/tadmin tp <Spieler>`
 - `/tadmin speed <Spieler> <1-10>`
 - `/tadmin gm <Spieler> <survival|creative|adventure|spectator>`
+- `/tadmin nightvision [Spieler]` – Nachtsicht umschalten
+- `/tadmin repair` – repariert den Gegenstand in deiner Hand
+- `/tadmin hat` – Gegenstand aus der Hand als Helm tragen
+- `/tadmin workbench` – öffnet eine Werkbank
 - `/tadmin broadcast <Nachricht>`
 - `/tadmin clearchat`
 
