@@ -7,7 +7,7 @@ Minecraft Java Paper plugin: economy and server administration foundation.
 - Minecraft/Paper target: **26.4**
 - Java toolchain: **25**
 - Build with: `./gradlew build` (after adding the Gradle wrapper) or `gradle build`
-- Output: `build/libs/TulixCore-1.1.0.jar`
+- Output: `build/libs/TulixCore-1.2.0.jar`
 
 ## Commands
 
