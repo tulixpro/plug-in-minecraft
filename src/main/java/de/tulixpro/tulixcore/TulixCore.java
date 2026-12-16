@@ -29,6 +29,7 @@ public final class TulixCore extends JavaPlugin {
     private final Map<UUID, Boolean> vanished = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> frozen = new ConcurrentHashMap<>();
     private WingManager wingManager;
+    private PhoneManager phoneManager;
     private File economyFile;
     private YamlConfiguration economy;
 
@@ -49,6 +50,8 @@ public final class TulixCore extends JavaPlugin {
         }
         getServer().getPluginManager().registerEvents(new AdminListener(this), this);
         wingManager = new WingManager(this);
+        phoneManager = new PhoneManager(this);
+        getServer().getPluginManager().registerEvents(phoneManager, this);
         wingManager.start();
         getServer().getScheduler().runTaskTimer(this, this::saveEconomy, 6000L, 6000L);
         getLogger().info("TulixCore wurde aktiviert.");
@@ -88,8 +91,19 @@ public final class TulixCore extends JavaPlugin {
             case "pay" -> pay(sender, args);
             case "baltop" -> baltop(sender);
             case "tadmin" -> admin(sender, args);
+            case "phone" -> givePhone(sender);
             default -> false;
         };
+    }
+
+    private boolean givePhone(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cDiesen Befehl musst du im Spiel nutzen.");
+            return true;
+        }
+        player.getInventory().addItem(phoneManager.createPhone()).values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
+        player.sendMessage("§bTulixPhone §7wurde dir gegeben. Rechtsklick zum Öffnen!");
+        return true;
     }
 
     private boolean money(CommandSender sender, String[] args) {
