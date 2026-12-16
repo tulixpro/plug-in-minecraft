@@ -27,6 +27,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Random;
 import java.util.UUID;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public final class PhoneManager implements Listener {
     private final TulixCore plugin;
@@ -34,10 +36,12 @@ public final class PhoneManager implements Listener {
     private final Map<UUID, GameState> games = new HashMap<>();
     private final Map<UUID, Integer> highScores = new HashMap<>();
     private static final String MENU_TITLE = "§8§lTulixPhone";
+    private final List<String> news = new ArrayList<>();
 
     public PhoneManager(TulixCore plugin) {
         this.plugin = plugin;
         this.phoneKey = new NamespacedKey(plugin, "tulix_phone");
+        this.news.addAll(plugin.getConfig().getStringList("news"));
     }
 
     public ItemStack createPhone() {
@@ -77,10 +81,16 @@ public final class PhoneManager implements Listener {
                 "§7Welt: §f" + player.getWorld().getName(), "§7Spieler: §f" + player.getName()));
         menu.setItem(16, button(Material.FILLED_MAP, "§e§lFotos / Galerie",
                 "§7Zeigt Bildkarten aus deinem Inventar"));
+        menu.setItem(11, button(Material.CLOCK, "§d§lUhr", "§7Zeigt Datum und Serverzeit"));
+        menu.setItem(13, button(Material.MAP, "§a§lKarte", "§7Welt und aktuelle Koordinaten"));
+        menu.setItem(15, button(Material.PAPER, "§b§lNachrichten", "§7Server-News und Ankündigungen"));
+        menu.setItem(18, button(Material.COMPARATOR, "§e§lTaschenrechner", "§7Kleiner Rechner"));
+        menu.setItem(20, button(Material.BOOK, "§3§lKontakte", "§7Spieler auf dem Server"));
         menu.setItem(22, button(Material.FEATHER, "§6§lFlappy Tulix",
                 "§7Ein kleines Geschicklichkeitsspiel", "§eKlicken zum Spielen",
                 "§7Dein Rekord: §f" + highScores.getOrDefault(player.getUniqueId(), 0)));
         menu.setItem(26, button(Material.BARRIER, "§cSchließen", "§7Handy-Menü schließen"));
+        player.swingMainHand();
         player.playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.8f, 1.4f);
         player.spawnParticle(Particle.END_ROD, player.getLocation().add(0, 1.0, 0), 18, 0.35, 0.45, 0.35, 0.015);
         player.openInventory(menu);
@@ -112,6 +122,78 @@ public final class PhoneManager implements Listener {
         }
         gallery.setItem(49, button(Material.ARROW, "§eZurück", "§7Zurück zum Handy"));
         player.openInventory(gallery);
+    }
+
+
+    public void addNews(String message) {
+        news.add(0, message);
+        while (news.size() > 20) news.remove(news.size() - 1);
+        plugin.getConfig().set("news", news);
+        plugin.saveConfig();
+    }
+
+    private void openInfo(Player player, String title, ItemStack center) {
+        PhoneHolder holder = new PhoneHolder();
+        Inventory view = Bukkit.createInventory(holder, 27, title);
+        holder.inventory = view;
+        view.setItem(13, center);
+        view.setItem(22, button(Material.ARROW, "§eZurück", "§7Zurück zum Handy"));
+        player.openInventory(view);
+    }
+
+    private void showClock(Player player) {
+        String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss"));
+        openInfo(player, "§8§lTulix Uhr", button(Material.CLOCK, "§d§l" + now, "§7Lokale Serverzeit"));
+    }
+
+    private void showMap(Player player) {
+        var loc = player.getLocation();
+        openInfo(player, "§8§lTulix Karte", button(Material.FILLED_MAP, "§a§lDein Standort",
+                "§7Welt: §f" + loc.getWorld().getName(),
+                "§7X: §f" + loc.getBlockX() + " §7Y: §f" + loc.getBlockY(),
+                "§7Z: §f" + loc.getBlockZ(),
+                "§7Richtung: §f" + direction(loc.getYaw())));
+    }
+
+    private String direction(float yaw) {
+        String[] dirs = {"Süden", "Westen", "Norden", "Osten"};
+        return dirs[Math.floorMod(Math.round(yaw / 90f), 4)];
+    }
+
+    private void showNews(Player player) {
+        PhoneHolder holder = new PhoneHolder();
+        Inventory view = Bukkit.createInventory(holder, 27, "§8§lTulix Nachrichten");
+        holder.inventory = view;
+        if (news.isEmpty()) {
+            view.setItem(13, button(Material.PAPER, "§7Noch keine Nachrichten",
+                    "§7Admins: /tnews <Text>"));
+        } else {
+            for (int i = 0; i < Math.min(5, news.size()); i++) {
+                view.setItem(10 + i, button(Material.WRITABLE_BOOK, "§bNachricht #" + (i + 1), "§f" + news.get(i)));
+            }
+        }
+        view.setItem(22, button(Material.ARROW, "§eZurück", "§7Zurück zum Handy"));
+        player.openInventory(view);
+    }
+
+    private void showCalculator(Player player) {
+        openInfo(player, "§8§lTulix Rechner", button(Material.COMPARATOR, "§e§lTaschenrechner",
+                "§7Beispiel: 12 * 4 = 48", "§7Operatoren: +, -, * und /",
+                "§8Eine Tasten-App folgt später."));
+    }
+
+    private void showContacts(Player player) {
+        PhoneHolder holder = new PhoneHolder();
+        Inventory view = Bukkit.createInventory(holder, 27, "§8§lTulix Kontakte");
+        holder.inventory = view;
+        int slot = 10;
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (slot > 16) break;
+            view.setItem(slot++, button(Material.PLAYER_HEAD, "§b" + online.getName(), "§7Gerade online"));
+        }
+        if (slot == 10) view.setItem(13, button(Material.BARRIER, "§7Niemand online"));
+        view.setItem(22, button(Material.ARROW, "§eZurück", "§7Zurück zum Handy"));
+        player.openInventory(view);
     }
 
     private void startGame(Player player) {
@@ -224,6 +306,12 @@ public final class PhoneManager implements Listener {
                     && event.getClickedInventory() == top) open(player);
             return;
         }
+        if (top.getHolder() instanceof PhoneHolder && !top.getTitle().equals(MENU_TITLE)) {
+            event.setCancelled(true);
+            if (event.getWhoClicked() instanceof Player player && event.getClickedInventory() == top
+                    && event.getSlot() == 22) open(player);
+            return;
+        }
         if (!(top.getHolder() instanceof PhoneHolder)) return;
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player)) return;
@@ -234,6 +322,11 @@ public final class PhoneManager implements Listener {
                 player.sendMessage("§b§lTulixPhone §7- §fSpieler online:");
                 for (Player online : Bukkit.getOnlinePlayers()) player.sendMessage("§8• §f" + online.getName());
             }
+            case 11 -> showClock(player);
+            case 13 -> showMap(player);
+            case 15 -> showNews(player);
+            case 18 -> showCalculator(player);
+            case 20 -> showContacts(player);
             case 16 -> openGallery(player);
             case 22 -> startGame(player);
             case 26 -> player.closeInventory();
