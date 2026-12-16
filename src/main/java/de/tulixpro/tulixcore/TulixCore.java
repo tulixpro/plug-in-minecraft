@@ -7,6 +7,8 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Minecart;
+import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -92,6 +94,8 @@ public final class TulixCore extends JavaPlugin {
             case "baltop" -> baltop(sender);
             case "tadmin" -> admin(sender, args);
             case "phone" -> givePhone(sender);
+            case "tnews" -> publishNews(sender, args);
+            case "car" -> car(sender, args);
             default -> false;
         };
     }
@@ -103,6 +107,52 @@ public final class TulixCore extends JavaPlugin {
         }
         player.getInventory().addItem(phoneManager.createPhone()).values().forEach(item -> player.getWorld().dropItemNaturally(player.getLocation(), item));
         player.sendMessage("§bTulixPhone §7wurde dir gegeben. Rechtsklick zum Öffnen!");
+        return true;
+    }
+
+
+    private boolean publishNews(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("tulixcore.admin")) {
+            sender.sendMessage("§cDafür hast du keine Berechtigung.");
+            return true;
+        }
+        if (args.length == 0) {
+            sender.sendMessage("§c/tnews <Nachricht>");
+            return true;
+        }
+        String message = String.join(" ", args);
+        phoneManager.addNews(message);
+        Bukkit.broadcastMessage("§b§lTulix News §8» §f" + message);
+        return true;
+    }
+
+    private boolean car(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cDiesen Befehl musst du im Spiel nutzen.");
+            return true;
+        }
+        if (args.length > 0 && args[0].equalsIgnoreCase("remove")) {
+            if (player.getVehicle() instanceof Minecart cart && "§bTulix Auto".equals(cart.getCustomName())) {
+                cart.remove();
+                sender.sendMessage("§7Dein Auto wurde entfernt.");
+            } else {
+                sender.sendMessage("§cDu sitzt gerade in keinem Tulix Auto.");
+            }
+            return true;
+        }
+        var loc = player.getLocation();
+        var spawn = loc.clone().add(loc.getDirection().multiply(2));
+        if (!spawn.getBlock().getType().name().endsWith("RAIL")) {
+            sender.sendMessage("§eFür die erste Auto-Version brauchst du Schienen vor dir.");
+            return true;
+        }
+        Minecart cart = (Minecart) player.getWorld().spawnEntity(spawn, EntityType.MINECART);
+        cart.setCustomName("§bTulix Auto");
+        cart.setCustomNameVisible(true);
+        cart.setMaxSpeed(0.6);
+        cart.setSlowWhenEmpty(false);
+        cart.addPassenger(player);
+        player.sendMessage("§aTulix Auto bereit! §7Steuere es auf Schienen wie eine Lore. /car remove zum Entfernen.");
         return true;
     }
 
