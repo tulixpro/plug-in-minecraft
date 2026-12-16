@@ -135,7 +135,7 @@ public final class TulixCore extends JavaPlugin {
 
     private boolean baltop(CommandSender sender) {
         List<Map.Entry<UUID, Double>> top = new ArrayList<>(balances.entrySet());
-        top.sort(Map.Entry.<UUID, Double>comparingByValue(Comparator.reverseOrder()).limit(10).toList());
+        top = top.stream().sorted(Map.Entry.<UUID, Double>comparingByValue(Comparator.reverseOrder())).limit(10).toList();
         sender.sendMessage("§6§l--- TulixCore Geld-Rangliste ---");
         int rank = 1;
         for (Map.Entry<UUID, Double> entry : top) {
