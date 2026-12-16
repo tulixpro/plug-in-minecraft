@@ -23,6 +23,7 @@ public final class TulixCore extends JavaPlugin {
     private final Map<UUID, Double> balances = new ConcurrentHashMap<>();
     private final Map<UUID, Boolean> vanished = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> frozen = new ConcurrentHashMap<>();
+    private WingManager wingManager;
     private File economyFile;
     private YamlConfiguration economy;
 
@@ -41,11 +42,14 @@ public final class TulixCore extends JavaPlugin {
             }
         }
         getServer().getPluginManager().registerEvents(new AdminListener(this), this);
+        wingManager = new WingManager(this);
+        wingManager.start();
         getLogger().info("TulixCore wurde aktiviert.");
     }
 
     @Override
     public void onDisable() {
+        if (wingManager != null) wingManager.stop();
         saveEconomy();
     }
 
@@ -152,7 +156,7 @@ public final class TulixCore extends JavaPlugin {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§6TulixCore Admin: heal, feed, fly, vanish, freeze, invsee, endersee, tp, speed, gm, broadcast, clearchat");
+            sender.sendMessage("§6TulixCore Admin: heal, feed, fly, vanish, freeze, invsee, endersee, tp, speed, gm, wings, broadcast, clearchat");
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
@@ -209,6 +213,14 @@ public final class TulixCore extends JavaPlugin {
                 Player target = Bukkit.getPlayerExact(args[1]);
                 if (target == null) { sender.sendMessage("§cSpieler nicht gefunden."); return true; }
                 self.teleport(target.getLocation()); sender.sendMessage("§aTeleportiert."); return true;
+            }
+            case "wings" -> {
+                Player target = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : self;
+                if (target == null) { sender.sendMessage("§c/tadmin wings [Spieler]"); return true; }
+                boolean enabled = wingManager.toggle(target);
+                target.sendMessage(enabled ? "§b✦ Animierte Tulix-Flügel aktiviert!" : "§7Animierte Tulix-Flügel deaktiviert.");
+                if (!target.equals(sender)) sender.sendMessage("§aFlügel für " + target.getName() + ": " + (enabled ? "an" : "aus"));
+                return true;
             }
             case "broadcast" -> {
                 if (args.length < 2) { sender.sendMessage("§c/tadmin broadcast <Nachricht>"); return true; }
