@@ -1,0 +1,231 @@
+package de.tulixpro.tulixcore;
+
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class TulixCore extends JavaPlugin {
+    private final Map<UUID, Double> balances = new ConcurrentHashMap<>();
+    private final Map<UUID, Boolean> vanished = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> frozen = new ConcurrentHashMap<>();
+    private File economyFile;
+    private YamlConfiguration economy;
+
+    @Override
+    public void onEnable() {
+        if (!getDataFolder().exists() && !getDataFolder().mkdirs()) {
+            getLogger().severe("Datenordner konnte nicht erstellt werden.");
+        }
+        economyFile = new File(getDataFolder(), "economy.yml");
+        economy = YamlConfiguration.loadConfiguration(economyFile);
+        for (String key : economy.getKeys(false)) {
+            try {
+                balances.put(UUID.fromString(key), Math.max(0.0, economy.getDouble(key)));
+            } catch (IllegalArgumentException ignored) {
+                getLogger().warning("Ungültige UUID in economy.yml: " + key);
+            }
+        }
+        getServer().getPluginManager().registerEvents(new AdminListener(this), this);
+        getLogger().info("TulixCore wurde aktiviert.");
+    }
+
+    @Override
+    public void onDisable() {
+        saveEconomy();
+    }
+
+    public double balance(UUID uuid) {
+        return balances.getOrDefault(uuid, 100.0);
+    }
+
+    public void setBalance(UUID uuid, double amount) {
+        balances.put(uuid, Math.max(0.0, amount));
+        saveEconomy();
+    }
+
+    private void saveEconomy() {
+        if (economy == null || economyFile == null) return;
+        for (Map.Entry<UUID, Double> entry : balances.entrySet()) {
+            economy.set(entry.getKey().toString(), entry.getValue());
+        }
+        try {
+            economy.save(economyFile);
+        } catch (IOException exception) {
+            getLogger().severe("Geld konnte nicht gespeichert werden: " + exception.getMessage());
+        }
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        return switch (command.getName().toLowerCase(Locale.ROOT)) {
+            case "money" -> money(sender, args);
+            case "pay" -> pay(sender, args);
+            case "baltop" -> baltop(sender);
+            case "tadmin" -> admin(sender, args);
+            default -> false;
+        };
+    }
+
+    private boolean money(CommandSender sender, String[] args) {
+        if (args.length == 0) {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("§cKonsole: /money <Spieler>");
+                return true;
+            }
+            sender.sendMessage("§6Guthaben: §e" + format(balance(player.getUniqueId())) + " Coins");
+            return true;
+        }
+        OfflinePlayer target = Bukkit.getOfflinePlayer(args[0]);
+        sender.sendMessage("§6Guthaben von " + target.getName() + ": §e" + format(balance(target.getUniqueId())) + " Coins");
+        return true;
+    }
+
+    private boolean pay(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cNur Spieler können Geld überweisen.");
+            return true;
+        }
+        if (args.length != 2) return false;
+        Player target = Bukkit.getPlayerExact(args[0]);
+        if (target == null) {
+            sender.sendMessage("§cDieser Spieler ist nicht online.");
+            return true;
+        }
+        if (target.equals(player)) {
+            sender.sendMessage("§cDu kannst dir selbst kein Geld überweisen.");
+            return true;
+        }
+        double amount;
+        try {
+            amount = Double.parseDouble(args[1].replace(',', '.'));
+        } catch (NumberFormatException exception) {
+            sender.sendMessage("§cBitte gib einen gültigen Betrag ein.");
+            return true;
+        }
+        if (!Double.isFinite(amount) || amount <= 0 || amount > 1_000_000_000) {
+            sender.sendMessage("§cDer Betrag muss zwischen 0 und 1.000.000.000 liegen.");
+            return true;
+        }
+        double current = balance(player.getUniqueId());
+        if (current < amount) {
+            sender.sendMessage("§cDafür hast du nicht genug Geld.");
+            return true;
+        }
+        setBalance(player.getUniqueId(), current - amount);
+        setBalance(target.getUniqueId(), balance(target.getUniqueId()) + amount);
+        player.sendMessage("§aDu hast " + target.getName() + " §e" + format(amount) + " Coins §aüberwiesen.");
+        target.sendMessage("§aDu hast §e" + format(amount) + " Coins §avon " + player.getName() + " erhalten.");
+        return true;
+    }
+
+    private boolean baltop(CommandSender sender) {
+        List<Map.Entry<UUID, Double>> top = new ArrayList<>(balances.entrySet());
+        top.sort(Map.Entry.<UUID, Double>comparingByValue(Comparator.reverseOrder()).limit(10).toList());
+        sender.sendMessage("§6§l--- TulixCore Geld-Rangliste ---");
+        int rank = 1;
+        for (Map.Entry<UUID, Double> entry : top) {
+            OfflinePlayer player = Bukkit.getOfflinePlayer(entry.getKey());
+            sender.sendMessage("§e" + rank++ + ". §f" + (player.getName() == null ? "Unbekannt" : player.getName()) + " §7- §6" + format(entry.getValue()) + " Coins");
+        }
+        if (top.isEmpty()) sender.sendMessage("§7Noch keine Konten vorhanden.");
+        return true;
+    }
+
+    private boolean admin(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("tulixcore.admin")) {
+            sender.sendMessage("§cDafür hast du keine Berechtigung.");
+            return true;
+        }
+        if (args.length == 0) {
+            sender.sendMessage("§6TulixCore Admin: heal, feed, fly, vanish, freeze, invsee, endersee, tp, speed, gm, broadcast, clearchat");
+            return true;
+        }
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        Player self = sender instanceof Player p ? p : null;
+        switch (sub) {
+            case "heal", "feed", "fly", "vanish", "speed", "gm" -> {
+                Player target = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : self;
+                if (target == null) { sender.sendMessage("§cSpieler nicht gefunden oder Ziel angeben."); return true; }
+                switch (sub) {
+                    case "heal" -> { target.setHealth(target.getMaxHealth()); target.setFireTicks(0); target.sendMessage("§aDu wurdest geheilt."); }
+                    case "feed" -> { target.setFoodLevel(20); target.setSaturation(20); target.sendMessage("§aDein Hunger wurde aufgefüllt."); }
+                    case "fly" -> { target.setAllowFlight(!target.getAllowFlight()); target.sendMessage("§aFliegen: " + (target.getAllowFlight() ? "an" : "aus")); }
+                    case "vanish" -> {
+                        boolean hide = !vanished.getOrDefault(target.getUniqueId(), false);
+                        vanished.put(target.getUniqueId(), hide);
+                        for (Player online : Bukkit.getOnlinePlayers()) if (!online.equals(target)) {
+                            if (hide) online.hidePlayer(this, target); else online.showPlayer(this, target);
+                        }
+                        target.sendMessage("§aVanish: " + (hide ? "an" : "aus"));
+                    }
+                    case "speed" -> {
+                        if (args.length < 3) { sender.sendMessage("§c/tadmin speed <Spieler> <1-10>"); return true; }
+                        try {
+                            float speed = Math.max(1, Math.min(10, Integer.parseInt(args[2]))) / 10.0f;
+                            if (target.isFlying()) target.setFlySpeed(speed); else target.setWalkSpeed(speed);
+                            sender.sendMessage("§aGeschwindigkeit gesetzt.");
+                        } catch (NumberFormatException ex) { sender.sendMessage("§cZahl von 1 bis 10 angeben."); }
+                    }
+                    case "gm" -> {
+                        if (args.length < 3) { sender.sendMessage("§c/tadmin gm <Spieler> <survival|creative|adventure|spectator>"); return true; }
+                        try { target.setGameMode(GameMode.valueOf(args[2].toUpperCase(Locale.ROOT))); sender.sendMessage("§aSpielmodus geändert."); }
+                        catch (IllegalArgumentException ex) { sender.sendMessage("§cUngültiger Spielmodus."); }
+                    }
+                }
+                return true;
+            }
+            case "freeze" -> {
+                if (args.length < 2) { sender.sendMessage("§c/tadmin freeze <Spieler>"); return true; }
+                Player target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) { sender.sendMessage("§cSpieler nicht gefunden."); return true; }
+                if (frozen.remove(target.getUniqueId()) == null) frozen.put(target.getUniqueId(), target.getUniqueId());
+                sender.sendMessage("§aFreeze für " + target.getName() + ": " + (frozen.containsKey(target.getUniqueId()) ? "an" : "aus"));
+                return true;
+            }
+            case "invsee", "endersee" -> {
+                if (self == null || args.length < 2) { sender.sendMessage("§c/tadmin " + sub + " <Spieler> (im Spiel)"); return true; }
+                Player target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) { sender.sendMessage("§cSpieler nicht gefunden."); return true; }
+                self.openInventory(sub.equals("invsee") ? target.getInventory() : target.getEnderChest());
+                return true;
+            }
+            case "tp" -> {
+                if (self == null || args.length < 2) { sender.sendMessage("§c/tadmin tp <Spieler>"); return true; }
+                Player target = Bukkit.getPlayerExact(args[1]);
+                if (target == null) { sender.sendMessage("§cSpieler nicht gefunden."); return true; }
+                self.teleport(target.getLocation()); sender.sendMessage("§aTeleportiert."); return true;
+            }
+            case "broadcast" -> {
+                if (args.length < 2) { sender.sendMessage("§c/tadmin broadcast <Nachricht>"); return true; }
+                Bukkit.broadcastMessage("§6[Admin] §f" + String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length)));
+                return true;
+            }
+            case "clearchat" -> {
+                for (Player online : Bukkit.getOnlinePlayers()) for (int i = 0; i < 100; i++) online.sendMessage(" ");
+                Bukkit.broadcastMessage("§aDer Chat wurde von einem Admin geleert."); return true;
+            }
+            default -> { sender.sendMessage("§cUnbekannter Befehl. /tadmin für Hilfe."); return true; }
+        }
+    }
+
+    private String format(double amount) {
+        return String.format(Locale.GERMANY, "%.2f", amount);
+    }
+
+    public boolean isFrozen(UUID uuid) { return frozen.containsKey(uuid); }
+}
