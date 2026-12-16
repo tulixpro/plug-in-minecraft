@@ -32,6 +32,7 @@ public final class TulixCore extends JavaPlugin {
     private final Map<UUID, UUID> frozen = new ConcurrentHashMap<>();
     private WingManager wingManager;
     private PhoneManager phoneManager;
+    private HorrorManager horrorManager;
     private File economyFile;
     private YamlConfiguration economy;
 
@@ -53,6 +54,7 @@ public final class TulixCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new AdminListener(this), this);
         wingManager = new WingManager(this);
         phoneManager = new PhoneManager(this);
+        horrorManager = new HorrorManager(this);
         getServer().getPluginManager().registerEvents(phoneManager, this);
         wingManager.start();
         getServer().getScheduler().runTaskTimer(this, this::saveEconomy, 6000L, 6000L);
@@ -62,6 +64,7 @@ public final class TulixCore extends JavaPlugin {
     @Override
     public void onDisable() {
         if (wingManager != null) wingManager.stop();
+        if (horrorManager != null) horrorManager.stopAll();
         saveEconomy();
     }
 
@@ -96,6 +99,7 @@ public final class TulixCore extends JavaPlugin {
             case "phone" -> givePhone(sender);
             case "tnews" -> publishNews(sender, args);
             case "car" -> car(sender, args);
+            case "horror" -> horror(sender);
             default -> false;
         };
     }
@@ -122,7 +126,25 @@ public final class TulixCore extends JavaPlugin {
         }
         String message = String.join(" ", args);
         phoneManager.addNews(message);
-        Bukkit.broadcastMessage("§b§lTulix News §8» §f" + message);
+        Bukkit.broadcastMessage("§8§m--------------------------------");
+        Bukkit.broadcastMessage("§b§l✦ TULIX ANKÜNDIGUNG ✦");
+        Bukkit.broadcastMessage("§f" + message);
+        Bukkit.broadcastMessage("§8§m--------------------------------");
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            online.sendTitle("§b§lTULIX NEWS", "§f" + message, 10, 70, 20);
+            online.playSound(online.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.25f);
+        }
+        return true;
+    }
+
+    private boolean horror(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("§cDiesen Befehl musst du im Spiel nutzen.");
+            return true;
+        }
+        boolean enabled = horrorManager.toggle(player);
+        player.sendMessage(enabled ? "§5Horror-Modus aktiviert. §7/horror zum Beenden."
+                : "§7Horror-Modus beendet.");
         return true;
     }
 
