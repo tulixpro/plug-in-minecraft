@@ -306,7 +306,7 @@ public final class PhoneManager implements Listener {
                     && event.getClickedInventory() == top) open(player);
             return;
         }
-        if (top.getHolder() instanceof PhoneHolder && !top.getTitle().equals(MENU_TITLE)) {
+        if (top.getHolder() instanceof PhoneHolder && !event.getView().getTitle().equals(MENU_TITLE)) {
             event.setCancelled(true);
             if (event.getWhoClicked() instanceof Player player && event.getClickedInventory() == top
                     && event.getSlot() == 22) open(player);
