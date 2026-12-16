@@ -16,7 +16,7 @@ commands:
     description: Zeigt die reichsten Spieler.
   tadmin:
     description: Admin-Werkzeuge von TulixCore.
-    usage: /tadmin <heal|feed|fly|vanish|freeze|invsee|endersee|tp|speed|gm|broadcast|clearchat>
+    usage: /tadmin <heal|feed|fly|vanish|freeze|invsee|endersee|tp|speed|gm|wings|broadcast|clearchat>
     permission: tulixcore.admin
 permissions:
   tulixcore.admin:
