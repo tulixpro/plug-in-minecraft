@@ -1,7 +1,7 @@
 name: TulixCore
-version: 1.0.0
+version: 1.1.0
 main: de.tulixpro.tulixcore.TulixCore
-api-version: '26.3'
+api-version: '26.4'
 author: TulixPro
 description: Economy and administration core for Paper servers.
 commands:
@@ -16,7 +16,7 @@ commands:
     description: Zeigt die reichsten Spieler.
   tadmin:
     description: Admin-Werkzeuge von TulixCore.
-    usage: /tadmin <heal|feed|fly|vanish|freeze|invsee|endersee|tp|speed|gm|wings|broadcast|clearchat>
+    usage: /tadmin <heal|feed|fly|vanish|freeze|invsee|endersee|tp|speed|gm|wings|nightvision|repair|hat|workbench|broadcast|clearchat>
     permission: tulixcore.admin
 permissions:
   tulixcore.admin:
