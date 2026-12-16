@@ -45,3 +45,19 @@ Aternos only permits installing plugins available in its supported plugin catalo
 ## Safety and permissions
 
 Admin functions are permission-gated. Give `tulixcore.admin` only to trusted staff. This project intentionally does not include weapons or weapon-like attack tools.
+
+
+## Animierte Admin-Flügel
+
+Admins mit der Berechtigung `tulixcore.admin` können die kosmetischen 3D-Flügel umschalten:
+
+- `/tadmin wings` – Flügel für dich selbst aktivieren/deaktivieren.
+- `/tadmin wings <Spieler>` – Flügel für einen anderen Spieler umschalten.
+
+Die Flügel bestehen aus animierten Display-Blöcken und Partikeleffekten. Sie verursachen keinen Schaden und geben keine zusätzlichen Flugrechte. Das Feature benötigt keine Client-Mods oder ein separates Dashboard.
+
+## Automatischer Build
+
+GitHub Actions baut das Plugin bei Änderungen. Den JAR-Build findest du im Repository unter **Actions → Build TulixCore → Artifacts**. Bei einem Git-Tag wie `v1.0.1` wird außerdem ein GitHub Release mit der JAR-Datei erstellt.
+
+Hinweis: Der Code ist noch nicht auf einem echten Paper-Server getestet. Erst den Build-Status prüfen und danach auf einem Testserver ausprobieren.
