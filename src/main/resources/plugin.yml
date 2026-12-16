@@ -8,6 +8,13 @@ commands:
   phone:
     description: Gibt dir dein animiertes TulixPhone.
     usage: /phone
+  tnews:
+    description: Veröffentlicht eine Nachricht in der TulixPhone-News-App.
+    usage: /tnews <Nachricht>
+    permission: tulixcore.admin
+  car:
+    description: Erstellt oder entfernt dein Tulix Auto auf Schienen.
+    usage: /car [remove]
   money:
     description: Zeigt dein Guthaben oder das eines Spielers.
     usage: /money [Spieler]
