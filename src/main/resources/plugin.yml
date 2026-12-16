@@ -1,0 +1,27 @@
+name: TulixCore
+version: 1.0.0
+main: de.tulixpro.tulixcore.TulixCore
+api-version: '26.3'
+author: TulixPro
+description: Economy and administration core for Paper servers.
+commands:
+  money:
+    description: Zeigt dein Guthaben oder das eines Spielers.
+    usage: /money [Spieler]
+    aliases: [bal, balance]
+  pay:
+    description: Überweise Geld an einen Spieler.
+    usage: /pay <Spieler> <Betrag>
+  baltop:
+    description: Zeigt die reichsten Spieler.
+  tadmin:
+    description: Admin-Werkzeuge von TulixCore.
+    usage: /tadmin <heal|feed|fly|vanish|freeze|invsee|endersee|tp|speed|gm|broadcast|clearchat>
+    permission: tulixcore.admin
+permissions:
+  tulixcore.admin:
+    description: Zugriff auf alle TulixCore-Adminwerkzeuge.
+    default: op
+  tulixcore.economy.admin:
+    description: Darf Guthaben anderer Spieler verwalten (in einer späteren Ausbaustufe).
+    default: op
