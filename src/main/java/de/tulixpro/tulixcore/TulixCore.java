@@ -7,6 +7,11 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -36,7 +41,8 @@ public final class TulixCore extends JavaPlugin {
         economy = YamlConfiguration.loadConfiguration(economyFile);
         for (String key : economy.getKeys(false)) {
             try {
-                balances.put(UUID.fromString(key), Math.max(0.0, economy.getDouble(key)));
+                double loaded = economy.getDouble(key);
+                balances.put(UUID.fromString(key), Double.isFinite(loaded) ? Math.max(0.0, loaded) : 0.0);
             } catch (IllegalArgumentException ignored) {
                 getLogger().warning("Ungültige UUID in economy.yml: " + key);
             }
@@ -44,6 +50,7 @@ public final class TulixCore extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new AdminListener(this), this);
         wingManager = new WingManager(this);
         wingManager.start();
+        getServer().getScheduler().runTaskTimer(this, this::saveEconomy, 6000L, 6000L);
         getLogger().info("TulixCore wurde aktiviert.");
     }
 
@@ -130,8 +137,9 @@ public final class TulixCore extends JavaPlugin {
             sender.sendMessage("§cDafür hast du nicht genug Geld.");
             return true;
         }
-        setBalance(player.getUniqueId(), current - amount);
-        setBalance(target.getUniqueId(), balance(target.getUniqueId()) + amount);
+        balances.put(player.getUniqueId(), current - amount);
+        balances.put(target.getUniqueId(), balance(target.getUniqueId()) + amount);
+        saveEconomy();
         player.sendMessage("§aDu hast " + target.getName() + " §e" + format(amount) + " Coins §aüberwiesen.");
         target.sendMessage("§aDu hast §e" + format(amount) + " Coins §avon " + player.getName() + " erhalten.");
         return true;
@@ -156,7 +164,7 @@ public final class TulixCore extends JavaPlugin {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§6TulixCore Admin: heal, feed, fly, vanish, freeze, invsee, endersee, tp, speed, gm, wings, broadcast, clearchat");
+            sender.sendMessage("§6TulixCore Admin: heal, feed, fly, vanish, freeze, invsee, endersee, tp, speed, gm, wings, nightvision, repair, hat, workbench, broadcast, clearchat");
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
@@ -191,6 +199,47 @@ public final class TulixCore extends JavaPlugin {
                         catch (IllegalArgumentException ex) { sender.sendMessage("§cUngültiger Spielmodus."); }
                     }
                 }
+                return true;
+            }
+            case "nightvision" -> {
+                Player target = args.length >= 2 ? Bukkit.getPlayerExact(args[1]) : self;
+                if (target == null) { sender.sendMessage("§c/tadmin nightvision [Spieler]"); return true; }
+                if (target.hasPotionEffect(PotionEffectType.NIGHT_VISION)) {
+                    target.removePotionEffect(PotionEffectType.NIGHT_VISION);
+                    target.sendMessage("§7Nachtsicht deaktiviert.");
+                } else {
+                    target.addPotionEffect(new PotionEffect(PotionEffectType.NIGHT_VISION, 20 * 60 * 60, 0, true, false, true));
+                    target.sendMessage("§bNachtsicht aktiviert.");
+                }
+                return true;
+            }
+            case "repair" -> {
+                if (self == null) { sender.sendMessage("§cDiesen Befehl musst du im Spiel nutzen."); return true; }
+                ItemStack held = self.getInventory().getItemInMainHand();
+                if (held.getType().isAir()) { sender.sendMessage("§cHalte zuerst einen Gegenstand in der Hand."); return true; }
+                ItemMeta meta = held.getItemMeta();
+                if (!(meta instanceof Damageable damageable) || damageable.getDamage() <= 0) {
+                    sender.sendMessage("§7Dieser Gegenstand muss nicht repariert werden.");
+                    return true;
+                }
+                damageable.setDamage(0);
+                held.setItemMeta(meta);
+                sender.sendMessage("§aGegenstand repariert.");
+                return true;
+            }
+            case "hat" -> {
+                if (self == null) { sender.sendMessage("§cDiesen Befehl musst du im Spiel nutzen."); return true; }
+                ItemStack held = self.getInventory().getItemInMainHand();
+                if (held.getType().isAir()) { sender.sendMessage("§cHalte zuerst einen Gegenstand in der Hand."); return true; }
+                ItemStack oldHelmet = self.getInventory().getHelmet();
+                self.getInventory().setHelmet(held);
+                self.getInventory().setItemInMainHand(oldHelmet == null ? new ItemStack(org.bukkit.Material.AIR) : oldHelmet);
+                sender.sendMessage("§aKopfslot getauscht.");
+                return true;
+            }
+            case "workbench" -> {
+                if (self == null) { sender.sendMessage("§cDiesen Befehl musst du im Spiel nutzen."); return true; }
+                self.openWorkbench(self.getLocation(), true);
                 return true;
             }
             case "freeze" -> {
