@@ -3,7 +3,7 @@ version: 1.3.0
 main: de.tulixpro.tulixcore.TulixCore
 api-version: '26.4'
 author: TulixPro
-description: Economy and administration core for Paper servers.
+description: Social server core with phone apps, horror mode, vehicles and cosmetics.
 commands:
   phone:
     description: Gibt dir dein animiertes TulixPhone.
@@ -12,6 +12,9 @@ commands:
     description: Veröffentlicht eine Nachricht in der TulixPhone-News-App.
     usage: /tnews <Nachricht>
     permission: tulixcore.admin
+  horror:
+    description: Schaltet den atmosphärischen Horror-Modus um.
+    usage: /horror
   car:
     description: Erstellt oder entfernt dein Tulix Auto auf Schienen.
     usage: /car [remove]
