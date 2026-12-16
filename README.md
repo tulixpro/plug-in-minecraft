@@ -36,6 +36,11 @@ New accounts start with 100 Coins. Balances are stored in `plugins/TulixCore/eco
 - `/tadmin broadcast <Nachricht>`
 - `/tadmin clearchat`
 
+### TulixPhone
+- `/phone` — gibt dir das TulixPhone.
+- Rechtsklick öffnet das Menü mit Kontostand, Spielerliste und Serverinfos.
+- Beim Öffnen gibt es einen kurzen Partikel- und Soundeffekt.
+
 ## Planned next modules
 
 - 3D vehicle system with a vehicle shop, ownership, and driving controls
